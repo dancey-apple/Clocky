@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- outer neon ring -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFF2BD6" android:strokeWidth="3.5"
+        android:pathData="M54,26 A28,28 0 1,1 53.99,26 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FF00E5FF" android:strokeWidth="1.5"
+        android:pathData="M54,31 A23,23 0 1,1 53.99,31 Z" />
+    <!-- hour ticks -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M52.5,33h3v5h-3z M52.5,70h3v5h-3z M33,52.5h5v3h-5z M70,52.5h5v3h-5z" />
+    <!-- hands -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M52.2,54 L52.2,39 L55.8,39 L55.8,54 Z" />
+    <path android:fillColor="#FF00E5FF" android:pathData="M54,52 L67,60 L65.6,62.4 L52.6,54.4 Z" />
+    <path android:fillColor="#FFFF2BD6" android:pathData="M54,50.5 A3.5,3.5 0 1,1 53.99,50.5 Z" />
+</vector>
