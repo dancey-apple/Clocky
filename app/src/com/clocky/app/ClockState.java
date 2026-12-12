@@ -42,6 +42,9 @@ public final class ClockState {
     public boolean charging;
     public String nextAlarm;          // null if no alarm is set
 
+    /** Current weather, or null when unavailable / turned off. */
+    public Weather weather;
+
     /** Display density, so themes can size hairlines sensibly. */
     public float density = 1f;
 

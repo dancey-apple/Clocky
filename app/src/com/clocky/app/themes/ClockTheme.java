@@ -8,6 +8,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 
 import com.clocky.app.ClockState;
+import com.clocky.app.Weather;
 
 /**
  * Base class for every clock face.
@@ -87,27 +88,90 @@ public abstract class ClockTheme {
         String line1 = s.showDate ? s.dayName : "";
         String line2 = s.showDate ? s.monthDay : "";
         StringBuilder line3 = new StringBuilder();
-        if (s.nextAlarm != null) line3.append("⏰ ").append(s.nextAlarm);
+        if (s.nextAlarm != null) line3.append("\u23F0 ").append(s.nextAlarm);
         if (s.battery >= 0) {
             if (line3.length() > 0) line3.append("     ");
-            line3.append(s.charging ? "⚡ " : "▮ ").append(s.battery).append('%');
+            line3.append(s.charging ? "\u26A1 " : "\u25AE ").append(s.battery).append('%');
         }
 
-        float cx = r.centerX();
         float h = r.height();
-        if (line1.length() > 0) {
-            fitText(auxBig, line1, r.width() * 0.8f, h * 0.24f);
+        boolean wx = s.weather != null;
+        boolean date = line1.length() > 0;
+        // date on the left and weather on the right, or whichever one is on, centred
+        float colW = wx && date ? r.width() * 0.5f : r.width();
+        float dateCx = wx && date ? r.left + colW * 0.5f : r.centerX();
+        float wxCx = wx && date ? r.left + colW * 1.5f : r.centerX();
+
+        if (date) {
+            fitText(auxBig, line1, colW * 0.8f, h * 0.24f);
             float lineH = auxBig.getTextSize();
             float y = r.top + h * 0.38f;
-            c.drawText(line1, cx, y, auxBig);
-            fitText(auxSmall, line2, r.width() * 0.8f, h * 0.13f);
-            c.drawText(line2, cx, y + lineH * 0.15f + auxSmall.getTextSize(), auxSmall);
+            c.drawText(line1, dateCx, y, auxBig);
+            fitText(auxSmall, line2, colW * 0.8f, h * 0.13f);
+            c.drawText(line2, dateCx, y + lineH * 0.15f + auxSmall.getTextSize(), auxSmall);
+        }
+        if (wx) {
+            Weather w = s.weather;
+            String temp = w.tempText();
+            fitText(auxBig, temp, colW * 0.4f, h * 0.24f);
+            float iconS = h * 0.3f;
+            float tw = auxBig.measureText(temp);
+            float gap = iconS * 0.15f;
+            float total = iconS + gap + tw;
+            float y = r.top + h * 0.38f;
+            float iconCy = y - capHeight(auxBig) / 2f;
+            WeatherIcons.draw(c, w.code, w.day, wxCx - total / 2f + iconS / 2f, iconCy, iconS, col);
+            auxBig.setTextAlign(Paint.Align.LEFT);
+            c.drawText(temp, wxCx - total / 2f + iconS + gap, y, auxBig);
+            auxBig.setTextAlign(Paint.Align.CENTER);
+            String sub = w.description() + "   " + w.hiLoText();
+            fitText(auxSmall, sub, colW * 0.85f, h * 0.08f);
+            c.drawText(sub, wxCx, y + h * 0.17f, auxSmall);
         }
         if (line3.length() > 0) {
             String l3 = line3.toString();
             fitText(auxSmall, l3, r.width() * 0.8f, h * 0.09f);
-            c.drawText(l3, cx, r.top + h * 0.86f, auxSmall);
+            c.drawText(l3, r.centerX(), r.top + h * 0.86f, auxSmall);
         }
+    }
+
+    private final Paint wxBig = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint wxSmall = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /** Colour of the corner weather badge. */
+    protected int weatherColor(ClockState s) {
+        return auxColor(s);
+    }
+
+    /** Small weather badge in the top-right corner (full-screen layout only). */
+    public void drawWeather(Canvas c, RectF full, ClockState s) {
+        Weather w = s.weather;
+        if (w == null) return;
+        int col = weatherColor(s);
+        float m = Math.min(full.width(), full.height());
+        float iconS = m * 0.075f;
+        float margin = m * 0.05f;
+        Typeface tf = auxTypeface();
+        wxBig.setTypeface(tf);
+        wxBig.setColor(col);
+        wxBig.setTextAlign(Paint.Align.RIGHT);
+        wxBig.setTextSize(iconS * 0.72f);
+        wxBig.setShadowLayer(iconS * 0.12f, 0, 0, 0xCC000000);
+        wxSmall.setTypeface(tf);
+        wxSmall.setColor(withAlpha(col, 200));
+        wxSmall.setTextAlign(Paint.Align.RIGHT);
+        wxSmall.setTextSize(iconS * 0.26f);
+        wxSmall.setShadowLayer(iconS * 0.1f, 0, 0, 0xCC000000);
+
+        String temp = w.tempText();
+        float right = full.right - margin;
+        float top = full.top + margin;
+        float baseline = top + iconS * 0.5f + capHeight(wxBig) / 2f;
+        c.drawText(temp, right, baseline, wxBig);
+        float tw = wxBig.measureText(temp);
+        WeatherIcons.draw(c, w.code, w.day, right - tw - iconS * 0.65f, top + iconS * 0.5f, iconS, col);
+        c.drawText(w.description(), right, baseline + iconS * 0.5f, wxSmall);
+        c.drawText(w.hiLoText(), right, baseline + iconS * 0.85f, wxSmall);
     }
 
     // ------------------------------------------------------------------ helpers

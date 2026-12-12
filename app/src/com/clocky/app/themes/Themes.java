@@ -20,6 +20,20 @@ public final class Themes {
                 new VaporwaveTheme(),
                 new SciFiHudTheme(),
                 new MatrixTheme(),
+                new BuzzTheme(),
+                new MightyDucksTheme(),
+                new NinjaTurtlesTheme(),
+                new BlueyTheme(),
+                new CheetosTheme(),
+                new RgbTheme(),
+                new ChristmasTheme(),
+                new HanukkahTheme(),
+                new CatTheme(),
+                new DogTheme(),
+                new NickelodeonTheme(),
+                new OceanTheme(),
+                new CozyFireTheme(),
+                new CozyMountainTheme(),
         };
     }
 }

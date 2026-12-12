@@ -24,12 +24,14 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.clocky.app.themes.ClockTheme;
 import com.clocky.app.themes.Themes;
 
-public class ClockActivity extends Activity implements FoldDetector.Listener {
+public class ClockActivity extends Activity implements FoldDetector.Listener, WeatherService.Listener {
 
     private static final String[] BRIGHT_LABELS = {"System", "60%", "35%", "15%", "Night"};
     private static final float[] BRIGHT_WINDOW = {-1f, 0.6f, 0.35f, 0.15f, 0.01f};
@@ -51,6 +53,8 @@ public class ClockActivity extends Activity implements FoldDetector.Listener {
     private FoldDetector fold;
     private LinearLayout panel;
     private TextView themeName, colorChip, hourChip, secChip, dateChip, brightChip, foldChip, rotateChip;
+    private TextView wxChip, unitChip, placeChip;
+    private WeatherService weather;
 
     private final Runnable hidePanel = new Runnable() {
         @Override
@@ -71,6 +75,7 @@ public class ClockActivity extends Activity implements FoldDetector.Listener {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("clocky", MODE_PRIVATE);
         themes = Themes.all();
+        weather = new WeatherService(this, prefs, this);
 
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -145,6 +150,14 @@ public class ClockActivity extends Activity implements FoldDetector.Listener {
         hideSystemUi();
         fold.start();
         clock.setRunning(true);
+        clock.setWeather(weather.enabled() ? weather.cached() : null);
+        if (weather.enabled() && !weather.hasCity() && !weather.hasLocationPermission()
+                && !prefs.getBoolean("asked_location", false)) {
+            prefs.edit().putBoolean("asked_location", true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+        }
+        weather.start();
+        updateWeatherChips();
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_TIME_CHANGED);
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
@@ -159,6 +172,7 @@ public class ClockActivity extends Activity implements FoldDetector.Listener {
         super.onPause();
         fold.stop();
         clock.setRunning(false);
+        weather.stop();
         try {
             unregisterReceiver(timeReceiver);
         } catch (IllegalArgumentException ignored) {
@@ -169,6 +183,18 @@ public class ClockActivity extends Activity implements FoldDetector.Listener {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemUi();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        weather.refreshNow();
+        updateWeatherChips();
+    }
+
+    @Override
+    public void onWeather(Weather w) {
+        clock.setWeather(weather.enabled() ? w : null);
+        updateWeatherChips();
     }
 
     @Override
@@ -396,6 +422,35 @@ public class ClockActivity extends Activity implements FoldDetector.Listener {
                 poke();
             }
         });
+        wxChip = chip(chips, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean on = !weather.enabled();
+                prefs.edit().putBoolean("wx_on", on).apply();
+                if (on && !weather.hasCity() && !weather.hasLocationPermission()) {
+                    requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+                }
+                weather.refreshNow();
+                updateWeatherChips();
+                poke();
+            }
+        });
+        unitChip = chip(chips, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putBoolean("wx_f", !weather.fahrenheit()).remove("wx_cache").apply();
+                clock.setWeather(null);
+                weather.refreshNow();
+                updateWeatherChips();
+                poke();
+            }
+        });
+        placeChip = chip(chips, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showCityDialog();
+            }
+        });
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.addView(chips);
@@ -408,6 +463,66 @@ public class ClockActivity extends Activity implements FoldDetector.Listener {
         hint.setPadding(0, dp(4), 0, 0);
         p.addView(hint);
         return p;
+    }
+
+    private void updateWeatherChips() {
+        if (wxChip == null) return;
+        boolean on = weather.enabled();
+        String st = weather.status();
+        wxChip.setText("Weather: " + (on ? (st.length() > 0 ? st : "On") : "Off"));
+        unitChip.setText(weather.fahrenheit() ? "\u00B0F" : "\u00B0C");
+        unitChip.setVisibility(on ? View.VISIBLE : View.GONE);
+        placeChip.setText("\u2316  " + (weather.hasCity() ? weather.cityName() : "My location"));
+        placeChip.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    private void showCityDialog() {
+        panel.removeCallbacks(hidePanel);
+        final EditText input = new EditText(this);
+        input.setHint("City, e.g. Austin");
+        input.setSingleLine(true);
+        if (weather.hasCity()) input.setText(weather.cityName());
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(input);
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Weather location")
+                .setView(box)
+                .setPositiveButton("Set city", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        String q = input.getText().toString();
+                        if (q.trim().isEmpty()) return;
+                        weather.setCity(q, new WeatherService.CityCallback() {
+                            @Override
+                            public void onCity(String name, boolean found) {
+                                Toast.makeText(ClockActivity.this,
+                                        found ? "Weather for " + name : "Couldn't find that city",
+                                        Toast.LENGTH_SHORT).show();
+                                updateWeatherChips();
+                            }
+                        });
+                    }
+                })
+                .setNeutralButton("Use my location", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        if (!weather.hasLocationPermission()) {
+                            requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+                        }
+                        weather.clearCity();
+                        updateWeatherChips();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    @Override
+                    public void onDismiss(DialogInterface dialog) {
+                        hideSystemUi();
+                        poke();
+                    }
+                })
+                .show();
     }
 
     private TextView arrow(String s) {

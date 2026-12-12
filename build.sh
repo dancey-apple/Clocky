@@ -5,8 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_CODE=${VERSION_CODE:-1}
-VERSION_NAME=${VERSION_NAME:-1.0}
+VERSION_CODE=${VERSION_CODE:-2}
+VERSION_NAME=${VERSION_NAME:-1.1}
 SDK=${ANDROID_SDK:-/usr/lib/android-sdk}
 ANDROID_JAR=${ANDROID_JAR:-$SDK/platforms/android-23/android.jar}
 KEYSTORE=${KEYSTORE:-signing/clocky.keystore}

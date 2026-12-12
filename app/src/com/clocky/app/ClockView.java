@@ -86,6 +86,11 @@ public class ClockView extends View {
         return split;
     }
 
+    public void setWeather(Weather w) {
+        state.weather = w;
+        invalidate();
+    }
+
     public void setDim(float dim) {
         this.dim = dim;
         invalidate();
@@ -126,6 +131,8 @@ public class ClockView extends View {
             auxRect.set(0, mid, getWidth(), getHeight());
         } else {
             clockRect.set(full);
+            // leave a strip for the weather badge so it never sits on the digits
+            if (state.weather != null) clockRect.top += Math.min(getWidth(), getHeight()) * 0.13f;
         }
 
         theme.drawBackground(c, full, state);
@@ -139,6 +146,7 @@ public class ClockView extends View {
         c.translate(dx, dy);
         theme.drawClock(c, clockRect, state);
         if (split) theme.drawAux(c, auxRect, state);
+        else theme.drawWeather(c, full, state);
         c.restore();
 
         if (dim > 0f) c.drawColor(((int) (dim * 255) << 24));
