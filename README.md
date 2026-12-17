@@ -44,7 +44,8 @@ Digital Classic (10 colours), LED Matrix, Color Shift, Minimal, Flip Clock, Nixi
 Analog Classic, Analog Neon, Blade Runner, Star Wars, Synthwave, Vaporwave, Sci-Fi HUD, Matrix,
 Buzz Lightyear, Mighty Ducks, Ninja Turtles, Bluey, Cheetos, RGB, Christmas (with a countdown),
 Hanukkah (lights the right number of candles each night), Cat, Dog, Nickelodeon, Ocean,
-Cozy Fire, Cozy Mountain (the sky follows the real time of day).
+Cozy Fire, Cozy Mountain (the sky follows the real time of day),
+Neon Cats (comic halftone wall with glowing neon cats and spell sigils).
 
 The fan themes are inspired by their colours and vibe; they don't use any logos or character art.
 

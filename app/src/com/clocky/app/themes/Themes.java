@@ -34,6 +34,7 @@ public final class Themes {
                 new OceanTheme(),
                 new CozyFireTheme(),
                 new CozyMountainTheme(),
+                new NeonCatsTheme(),
         };
     }
 }
